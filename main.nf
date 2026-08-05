@@ -719,41 +719,41 @@ workflow pipeline { // main workflow start
         // Causes java.lang.StackOverflowError in JsonBuilder so keeping only those used in report
         meta = samples.map{ meta, reads, stats -> ["alias": meta.alias, "n_seqs": meta.n_seqs] }.collect()
 
-        report = report(
-            meta,
-            downsampled_stats.collect().ifEmpty(OPTIONAL_FILE),
-            final_status,
-            stats,
-            filtered_stats,
-            software_versions.collect(),
-            workflow_params,
-            annotation.report,
-            insert.json.collect(),
-            annotation.json,
-            qc_insert.collect().ifEmpty(OPTIONAL_FILE),
-            assembly_quality.map{ meta, stats -> stats }.collect().ifEmpty(OPTIONAL_FILE),
-            mafs.map{ meta, maf -> maf}.collect().ifEmpty(OPTIONAL_FILE),
-            client_fields,
-            workflow.manifest.version,
-            full_assembly_stats.collect().ifEmpty(OPTIONAL_FILE),
-            ref_bamstats.map{ meta, bamstats -> bamstats }.collect().ifEmpty(OPTIONAL_FILE),
-            cutsite_csv,
-            insert_qc_tuple.insert_align_stats.collect().ifEmpty(OPTIONAL_FILE)
-            )
+    //     report = report(
+    //         meta,
+    //         downsampled_stats.collect().ifEmpty(OPTIONAL_FILE),
+    //         final_status,
+    //         stats,
+    //         filtered_stats,
+    //         software_versions.collect(),
+    //         workflow_params,
+    //         annotation.report,
+    //         insert.json.collect(),
+    //         annotation.json,
+    //         qc_insert.collect().ifEmpty(OPTIONAL_FILE),
+    //         assembly_quality.map{ meta, stats -> stats }.collect().ifEmpty(OPTIONAL_FILE),
+    //         mafs.map{ meta, maf -> maf}.collect().ifEmpty(OPTIONAL_FILE),
+    //         client_fields,
+    //         workflow.manifest.version,
+    //         full_assembly_stats.collect().ifEmpty(OPTIONAL_FILE),
+    //         ref_bamstats.map{ meta, bamstats -> bamstats }.collect().ifEmpty(OPTIONAL_FILE),
+    //         cutsite_csv,
+    //         insert_qc_tuple.insert_align_stats.collect().ifEmpty(OPTIONAL_FILE)
+    //         )
 
-    emit:
-        report = report | concat // aggregated channel
-        annotations = annotation | concat // aggregated channel
-        assemblies = reorientated | join // per-sample channel
-        inserts = insert.inserts // per-insert channel
-        insert_qc = insert_qc_tuple.insert_stats // per-sample channel
-        bams = bam //per-sample channel
-        full_assembly_stats = assembly_comparison_output.full_assembly_stats // per-sample channel
-        bamstats = ref_bamstats // per-sample channel
-        assembly_stats = assembly_quality // per-sample channel
-        mafs = mafs // per-sample channel
-        host = host_bams // per-sample channel
-        telemetry = workflow_params // run specific
+    // emit:
+    //     report = report | concat // aggregated channel
+    //     annotations = annotation | concat // aggregated channel
+    //     assemblies = reorientated | join // per-sample channel
+    //     inserts = insert.inserts // per-insert channel
+    //     insert_qc = insert_qc_tuple.insert_stats // per-sample channel
+    //     bams = bam //per-sample channel
+    //     full_assembly_stats = assembly_comparison_output.full_assembly_stats // per-sample channel
+    //     bamstats = ref_bamstats // per-sample channel
+    //     assembly_stats = assembly_quality // per-sample channel
+    //     mafs = mafs // per-sample channel
+    //     host = host_bams // per-sample channel
+    //     telemetry = workflow_params // run specific
 }
 
 
@@ -925,7 +925,7 @@ workflow {
         user_medaka_model
         )
         
-    results.report
+    results.annotations
     | concat(
         results.annotations | flatten ,
         results.inserts | collect ,
