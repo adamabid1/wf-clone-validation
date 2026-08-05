@@ -589,7 +589,7 @@ process report {
     """
 }
 
-workflow pipeline {
+workflow pipeline { // main workflow start
     take:
         samples
         database
@@ -611,35 +611,43 @@ workflow pipeline {
         }
         | set{ host_samples }
         
-        filtered = filterHostReads(host_samples.host)
-        samples_filtered = filtered.unmapped.concat(host_samples.no_host)
-        host_bams = filtered.host_bam
-        host_status = filtered.status
-        filtered_stats = filtered.host_filter_stats | collect | ifEmpty(OPTIONAL_FILE)
+        filtered = filterHostReads(host_samples.host) // skips this step when there is no host reference
+        samples_filtered = filtered.unmapped.concat(host_samples.no_host) // enters here if no host reference (combines host filtered and no host samples)
+        host_bams = filtered.host_bam // reference only
+        host_status = filtered.status // reference only 
+        filtered_stats = filtered.host_filter_stats | collect | ifEmpty(OPTIONAL_FILE) 
 
-        // drop samples with too low coverage
-        sample_fastqs = checkIfEnoughReads(samples_filtered)
+        // drop samples with too low coverage 
+        sample_fastqs = checkIfEnoughReads(samples_filtered) 
 
 
-        // Core assembly and reconciliation
+        // Core assembly and reconciliation 
+        // done in canu or flye depending on user choice (example = canu_assembly.nf)
         assemblies = assembleCore(sample_fastqs.sample)
         named_drafts = assemblies.assembly.groupTuple()
         named_samples = assemblies.downsampled.groupTuple()
         named_drafts_samples = named_drafts
         .join(named_samples, failOnMismatch: false, remainder: true)
         .filter{alias, assembly, fastq -> (assembly != null)}
-        .combine(user_medaka_model)
+        .combine(user_medaka_model) // output of final assembly 
 
         // Polish draft assembly
+        // takes final draft assembly and maps to nanopore reads to correct errors in draft assembly
+        // output = polished.fastq
         polished = medakaPolishAssembly(named_drafts_samples)
+
+        // reoirentation of polished assembly to match full reference if provided skipped if no reference given
         reorientated = reorientateFastqAndGetFasta(
             polished.fastq | map { meta, assembly ->
                 [meta, assembly, meta.full_reference ?: OPTIONAL_FILE]
             }
         )
 
+        // stats for downsampled reads used by assembleCore
         downsampled_stats = downsampledStats(assemblies.downsampled)
 
+
+        // find primiers in new draft assembly
         primer_beds = findPrimers(primers, reorientated.fasta)
         medaka_version = medakaVersion()
         if (params.assembly_tool == "flye"){
