@@ -925,19 +925,55 @@ workflow {
         user_medaka_model
         )
         
-    results.annotations
-    | concat(
-        results.annotations | flatten ,
-        results.inserts | collect ,
-        results.assemblies | map { meta, fa, fq -> [fa, fq] }| flatten ,
-        results.insert_qc | map { meta, bcf, idx, stats -> [bcf, idx, stats] } | flatten , 
-        results.full_assembly_stats | map { meta, bcf, idx, stats -> [bcf, idx, stats ] } | flatten ,
-        results.bamstats | map { meta, bamstats -> bamstats }, 
-        results.assembly_stats | map { meta, stats -> stats },
-        results.mafs | map { meta, mafs -> mafs }, 
-        results.host | map { meta, bam, bai -> [ bam, bai ] } | flatten ,
-        results.bams | map { meta, bam, bai -> [ bam, bai ] } | flatten )
-    | publish
+//     annotations_to_publish = results.annotations \
+//     | flatten
+
+// inserts_to_publish = results.inserts \
+//     | collect \
+//     | flatten
+
+// assemblies_to_publish = results.assemblies \
+//     | map { meta, fa, fq -> [fa, fq] } \
+//     | flatten
+
+// insert_qc_to_publish = results.insert_qc \
+//     | map { meta, bcf, idx, stats -> [bcf, idx, stats] } \
+//     | flatten
+
+// full_assembly_stats_to_publish = results.full_assembly_stats \
+//     | map { meta, bcf, idx, stats -> [bcf, idx, stats] } \
+//     | flatten
+
+// bamstats_to_publish = results.bamstats \
+//     | map { meta, bamstats -> bamstats }
+
+// assembly_stats_to_publish = results.assembly_stats \
+//     | map { meta, stats -> stats }
+
+// mafs_to_publish = results.mafs \
+//     | map { meta, maf -> maf }
+
+// host_to_publish = results.host \
+//     | map { meta, bam, bai -> [bam, bai] } \
+//     | flatten
+
+// bams_to_publish = results.bams \
+//     | map { meta, bam, bai -> [bam, bai] } \
+//     | flatten
+
+// publish_files = annotations_to_publish.mix(
+//     inserts_to_publish,
+//     assemblies_to_publish,
+//     insert_qc_to_publish,
+//     full_assembly_stats_to_publish,
+//     bamstats_to_publish,
+//     assembly_stats_to_publish,
+//     mafs_to_publish,
+//     host_to_publish,
+//     bams_to_publish
+// )
+
+// publish(publish_files)
 }
 
 workflow.onComplete {
