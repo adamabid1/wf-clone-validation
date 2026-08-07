@@ -589,7 +589,7 @@ process report {
     """
 }
 
-workflow pipeline { // main workflow start
+workflow pipeline { // secondary main workflow , runs inside the initial workflow 
     take:
         samples
         database
@@ -741,19 +741,19 @@ workflow pipeline { // main workflow start
     //         insert_qc_tuple.insert_align_stats.collect().ifEmpty(OPTIONAL_FILE)
     //         )
 
-    // emit:
-    //     report = report | concat // aggregated channel
-    //     annotations = annotation | concat // aggregated channel
-    //     assemblies = reorientated | join // per-sample channel
-    //     inserts = insert.inserts // per-insert channel
-    //     insert_qc = insert_qc_tuple.insert_stats // per-sample channel
-    //     bams = bam //per-sample channel
-    //     full_assembly_stats = assembly_comparison_output.full_assembly_stats // per-sample channel
-    //     bamstats = ref_bamstats // per-sample channel
-    //     assembly_stats = assembly_quality // per-sample channel
-    //     mafs = mafs // per-sample channel
-    //     host = host_bams // per-sample channel
-    //     telemetry = workflow_params // run specific
+    emit: // allows main workflow to access outputs from this workflow
+        //report = report | concat // aggregated channel
+        annotations = annotation | concat // aggregated channel
+        assemblies = reorientated | join // per-sample channel
+        inserts = insert.inserts // per-insert channel
+        insert_qc = insert_qc_tuple.insert_stats // per-sample channel
+        bams = bam //per-sample channel
+        full_assembly_stats = assembly_comparison_output.full_assembly_stats // per-sample channel
+        bamstats = ref_bamstats // per-sample channel
+        assembly_stats = assembly_quality // per-sample channel
+        mafs = mafs // per-sample channel
+        host = host_bams // per-sample channel
+        telemetry = workflow_params // run specific
 }
 
 
@@ -763,7 +763,7 @@ workflow pipeline { // main workflow start
 process publish {
     // publish inputs to output directory
     label "wfplasmid"
-    publishDir "${params.out_dir}", mode: 'copy', pattern: "*"
+    publishDir "${params.out_dir}", mode: 'symlink', pattern: "*"
     input:
         file fname
     output:
@@ -774,7 +774,7 @@ process publish {
 }
 
 
-// entrypoint workflow
+// entrypoint workflow main workflow, takes input files and parameters and passes them to the pipeline workflow
 WorkflowMain.initialise(workflow, params, log)
 workflow {
     Pinguscript.ping_start(nextflow, workflow, params)
@@ -924,56 +924,21 @@ workflow {
         cutsite_csv,
         user_medaka_model
         )
-        
-//     annotations_to_publish = results.annotations \
-//     | flatten
-
-// inserts_to_publish = results.inserts \
-//     | collect \
-//     | flatten
-
-// assemblies_to_publish = results.assemblies \
-//     | map { meta, fa, fq -> [fa, fq] } \
-//     | flatten
-
-// insert_qc_to_publish = results.insert_qc \
-//     | map { meta, bcf, idx, stats -> [bcf, idx, stats] } \
-//     | flatten
-
-// full_assembly_stats_to_publish = results.full_assembly_stats \
-//     | map { meta, bcf, idx, stats -> [bcf, idx, stats] } \
-//     | flatten
-
-// bamstats_to_publish = results.bamstats \
-//     | map { meta, bamstats -> bamstats }
-
-// assembly_stats_to_publish = results.assembly_stats \
-//     | map { meta, stats -> stats }
-
-// mafs_to_publish = results.mafs \
-//     | map { meta, maf -> maf }
-
-// host_to_publish = results.host \
-//     | map { meta, bam, bai -> [bam, bai] } \
-//     | flatten
-
-// bams_to_publish = results.bams \
-//     | map { meta, bam, bai -> [bam, bai] } \
-//     | flatten
-
-// publish_files = annotations_to_publish.mix(
-//     inserts_to_publish,
-//     assemblies_to_publish,
-//     insert_qc_to_publish,
-//     full_assembly_stats_to_publish,
-//     bamstats_to_publish,
-//     assembly_stats_to_publish,
-//     mafs_to_publish,
-//     host_to_publish,
-//     bams_to_publish
-// )
-
-// publish(publish_files)
+    // gathers all the output files 
+    // results.report // gathers html report
+    results.annotations
+    | flatten
+    | concat(
+        results.inserts | collect,
+        results.assemblies | map { meta, fa, fq -> [fa, fq] } | flatten,
+        results.insert_qc | map { meta, bcf, idx, stats -> [bcf, idx, stats] } | flatten,
+        results.full_assembly_stats | map { meta, bcf, idx, stats -> [bcf, idx, stats] } | flatten,
+        results.bamstats | map { meta, bamstats -> bamstats },
+        results.assembly_stats | map { meta, stats -> stats },
+        results.mafs | map { meta, mafs -> mafs },
+        results.host | map { meta, bam, bai -> [bam, bai] } | flatten,
+        results.bams | map { meta, bam, bai -> [bam, bai] } | flatten)
+    | publish// output files to the output directory specified by the user
 }
 
 workflow.onComplete {
