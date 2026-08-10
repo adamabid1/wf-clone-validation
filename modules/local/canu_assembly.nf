@@ -4,15 +4,15 @@ import groovy.json.JsonBuilder
 
 
 process assembleCore_canu {
-    errorStrategy = {task.attempt <= 4 ? 'retry' : 'ignore'}
+    errorStrategy = {task.attempt <= 4 ? 'retry' : 'ignore'} // what to do when process fails, retry 4 times, then ignore and continue
     maxRetries 4
     label "canu"
-    cpus params.threads
-    memory "7GB"
+    cpus params.threads // params comes from the main.nf file, threads is set in the config file (how many cpus does this process require)
+    memory "7GB" // memory requirement for the process, how much ram does this process require
     input:
-        tuple val(meta), path(fastq)
+        tuple val(meta), path(fastq) 
     output:
-        tuple val(meta), path("${meta.alias}.reconciled.fasta"), optional: true, emit: assembly
+        tuple val(meta), path("${meta.alias}.reconciled.fasta"), optional: true, emit: assembly 
         tuple val(meta), path("${meta.alias}.downsampled.fastq"), optional: true, emit: downsampled
         tuple val(meta.alias), env(STATUS), emit: status
     script:
@@ -28,7 +28,7 @@ process assembleCore_canu {
         -mhapPipe=false \
         -purgeOverlaps=false \
         -saveOverlaps=true """ : ""
-        def seqkit_threads = params.threads >= 6 ? 2 : 1
+        def seqkit_threads = params.threads >= 6 ? 2 : 1 
 
     """
     ############################################################
@@ -36,10 +36,10 @@ process assembleCore_canu {
     ############################################################
     STATUS="Failed to trim reads"
     (
-        if [[ $params.trim_length -gt 0 ]]; then
-            seqkit subseq -j $seqkit_threads -r $params.trim_length:-$params.trim_length $fastq
+        if [[ $params.trim_length -gt 0 ]]; then  #is the parameter trim_length greater than 0,
+            seqkit subseq -j $seqkit_threads -r $params.trim_length:-$params.trim_length $fastq  # trim the reads
         else
-            cat $fastq
+            cat $fastq # no trimming done
         fi \
         | seqkit subseq -j $seqkit_threads -r 1:$max_len \
         | seqkit seq -j $seqkit_threads -m $min_len -Q $params.min_quality -g > "${meta.alias}.trimmed.fastq"
@@ -143,10 +143,10 @@ process assembleCore_canu {
     ############################################################
 
     if [ ! -f "${cluster_dir}/7_final_consensus.fasta" ]; then
-        if ls ${cluster_dir}/1_contigs/*.fasta 1> /dev/null 2>&1; then
+        if ls ${cluster_dir}/1_contigs/*.fasta 1> /dev/null 2>&1; then # do the contigs candidates exist
             STATUS="Completed but failed to reconcile"
             (seqkit sort ${cluster_dir}/1_contigs/*.fasta --by-length -r \
-                | seqkit head -n 1 > "${meta.alias}.reconciled.fasta") \
+                | seqkit head -n 1 > "${meta.alias}.reconciled.fasta") \ # sort contigs longest to shortest and output the longest one
                 && echo "Trycycler failed, outputting un-reconciled assembly"
         elif [ "$exit_number" == "1" ]; then
             echo \$STATUS
@@ -157,7 +157,7 @@ process assembleCore_canu {
             echo "Failed final attempt"
         fi
     else
-        mv "${cluster_dir}/7_final_consensus.fasta" "${meta.alias}.reconciled.fasta"
+        mv "${cluster_dir}/7_final_consensus.fasta" "${meta.alias}.reconciled.fasta". #if the final consensus exists, move it to the output file
         STATUS="Completed successfully"
     fi
     """
