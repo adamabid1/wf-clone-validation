@@ -158,7 +158,7 @@ process assembleCore_canu {
             echo "Failed final attempt"
         fi
     else
-        mv "${cluster_dir}/7_final_consensus.fasta" "${meta.alias}.reconciled.fasta". #if the final consensus exists, move it to the output file
+        mv "${cluster_dir}/7_final_consensus.fasta" "${meta.alias}.reconciled.fasta" #if the final consensus exists, move it to the output file
         STATUS="Completed successfully"
     fi
     """
