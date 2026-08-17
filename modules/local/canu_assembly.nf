@@ -145,8 +145,8 @@ process assembleCore_canu {
     if [ ! -f "${cluster_dir}/7_final_consensus.fasta" ]; then
         if ls ${cluster_dir}/1_contigs/*.fasta 1> /dev/null 2>&1; then # do the contigs candidates exist
             STATUS="Completed but failed to reconcile"
-            # sort contigs longest to shortest and output the longest one
-            (seqkit sort ${cluster_dir}/1_contigs/*.fasta --by-length -r \
+            # sort contigs shortest to longest and output the shortest one
+            (seqkit sort ${cluster_dir}/1_contigs/*.fasta --by-length  \
                 | seqkit head -n 1 > "${meta.alias}.reconciled.fasta") \
             && echo "Trycycler failed, outputting un-reconciled assembly"
         elif [ "$exit_number" == "1" ]; then
